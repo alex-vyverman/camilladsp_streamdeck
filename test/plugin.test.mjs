@@ -49,6 +49,10 @@ test('compiled plugin cycles status, sends YAML, restores DIM and tracks main mu
         if (name === 'SetVolume') volumes.push(command.SetVolume);
         if (name === 'SetConfigJson') receivedConfig = JSON.parse(command.SetConfigJson);
         let value = readings[name];
+        if (name === 'AdjustVolume') {
+            readings.GetVolume += command.AdjustVolume;
+            value = readings.GetVolume;
+        }
         if (name === 'GetSignalLevelsSinceLast') {
             meterSockets.add(socket);
             value = levels;
@@ -112,6 +116,31 @@ test('compiled plugin cycles status, sends YAML, restores DIM and tracks main mu
     assert.deepEqual(muteStates, [0, 1, 0, 1]);
     assert.deepEqual(saved, ['GetBufferLevel', 'GetClippedSamples', 'GetProcessingLoad', 'GetRateAdjust', 'GetConfigJson']);
     assert.deepEqual(receivedConfig, config);
+
+    await t.test('volume keys change direction immediately and keep the icon during feedback', async () => {
+        const key = (event, upDown) => client.send(JSON.stringify({ event, context: 'volume-key',
+            device: 'deck', action: `${uuid}.volume`, payload: { controller: 'Keypad',
+                coordinates: { column: 1, row: 0 }, settings: { upDown, volumeStep: 2 } } }));
+        const images = [];
+        await new Promise(resolve => {
+            function check(raw) {
+                const { context, event, payload } = JSON.parse(raw);
+                if (context !== 'volume-key') return;
+                if (event === 'setImage') images.push(payload.image);
+                if (event !== 'setTitle') return;
+                if (payload.title === 'Up') key('didReceiveSettings', 'down');
+                if (payload.title === 'Down') key('keyDown', 'down');
+                if (payload.title === '-77 dB') {
+                    client.off('message', check);
+                    key('willDisappear', 'down');
+                    resolve();
+                }
+            }
+            client.on('message', check);
+            key('willAppear', 'up');
+        });
+        assert.deepEqual(images, ['imgs/actions/volume/up.svg', 'imgs/actions/volume/down.svg']);
+    });
 
     await t.test('two aux dials stay independent when the dropdown changes', async () => {
         const dial = (event, context, aux, ticks) => client.send(JSON.stringify({ event, context,

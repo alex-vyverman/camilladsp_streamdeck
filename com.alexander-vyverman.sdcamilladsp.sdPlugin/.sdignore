@@ -2,3 +2,4 @@
 logs/
 bin/package-lock.json
 imgs/actions/counter/
+imgs/actions/volume/icons8-*.png

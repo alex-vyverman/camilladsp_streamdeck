@@ -22,8 +22,8 @@
 		{
 			"Name": "Main Volume Encoder",
 			"UUID": "com.alexander-vyverman.sdcamilladsp.volume",
-			"Icon": "imgs/actions/volume/icons8-voice",
-			"Tooltip": "control the main Volume",
+			"Icon": "imgs/actions/volume/icon",
+			"Tooltip": "Set a key to volume up or down, or turn a dial to adjust the main volume.",
 			"PropertyInspectorPath": "ui/pi-volume.html",
 			"Encoder": {
 				"layout": "$B1"
@@ -34,8 +34,8 @@
 			],
 			"States": [
 				{
-					"Image": "imgs/actions/volume/icons8-volume-up-white-72",
-					"TitleAlignment": "middle"
+					"Image": "imgs/actions/mute/speaker",
+					"TitleAlignment": "bottom"
 				}
 			]
 		},

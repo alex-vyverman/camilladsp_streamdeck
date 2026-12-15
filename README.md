@@ -74,7 +74,7 @@ Despite its name, **Main Volume Encoder** works on regular keys too. Set up two 
 3. Set **Volume Step per push in dB**. Start with **1 dB** for fine adjustments.
 4. Add the same action to a second key, choose **UP**, and select the same step size.
 
-Each press changes CamillaDSP’s main volume by the selected amount. The key briefly displays the resulting volume in dB, rounded to a whole number, then returns to `−` or `+` after about three seconds.
+The **blue −** key lowers volume and the **green +** key raises it. Each press changes the main volume by the selected amount. The new volume appears below the speaker for three seconds, rounded to the nearest dB, then the **Down** or **Up** label returns.
 
 For example, starting at **−30 dB**, one **UP** press with a 1 dB step changes the volume to **−29 dB**. A less negative number is louder.
 

@@ -1,4 +1,4 @@
-import { action, KeyDownEvent, SingletonAction, DialRotateEvent, DidReceiveSettingsEvent, DialDownEvent, DidReceiveGlobalSettingsEvent, WillAppearEvent, JsonObject } from "@elgato/streamdeck";
+import { action, KeyDownEvent, SingletonAction, DialRotateEvent, DidReceiveSettingsEvent, DialDownEvent, DidReceiveGlobalSettingsEvent, WillAppearEvent, WillDisappearEvent } from "@elgato/streamdeck";
 import streamDeck from '@elgato/streamdeck';
 import WebSocket from 'ws';
 
@@ -9,7 +9,6 @@ import WebSocket from 'ws';
 // let reconnectInterval = 5000;
 let camIp: string | null = null;
 let camPort: number | null = null;
-let incrdB = 1; // dB change per tick
 let volValue: number | null = null;
 let dimAmount: number | null = null;
 let camSocketOpen: boolean = false;
@@ -184,14 +183,26 @@ async function sendWebSocketMessage(
 
 @action({ UUID: "com.alexander-vyverman.sdcamilladsp.volume" })
 export class Volume extends SingletonAction {
-	constructor() {
-		super();
+	private keys = new Map<string, { label: string; reset?: NodeJS.Timeout }>();
+
+	private async showDirection(ev: WillAppearEvent | DidReceiveSettingsEvent) {
+		if (!ev.action.isKey()) return;
+		const down = ev.payload.settings.upDown === 'down';
+		const label = down ? 'Down' : 'Up';
+		clearTimeout(this.keys.get(ev.action.id)?.reset);
+		this.keys.set(ev.action.id, { label });
+		await Promise.all([
+			ev.action.setImage(`imgs/actions/volume/${down ? 'down' : 'up'}.svg`),
+			ev.action.setTitle(label)
+		]);
 	}
 
-	override onWillAppear(ev: WillAppearEvent<Record<string, any>>): void | Promise<void> {
-		const { settings } = ev.payload;
-		streamDeck.logger.info('local settings:', settings);
+	override onWillAppear(ev: WillAppearEvent) { return this.showDirection(ev); }
+	override onDidReceiveSettings(ev: DidReceiveSettingsEvent) { return this.showDirection(ev); }
 
+	override onWillDisappear(ev: WillDisappearEvent) {
+		clearTimeout(this.keys.get(ev.action.id)?.reset);
+		this.keys.delete(ev.action.id);
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<Record<string, any>>){
@@ -199,41 +210,23 @@ export class Volume extends SingletonAction {
 			streamDeck.logger.error('Missing IP or Port configuration');
 			return;
 		}
-		streamDeck.logger.info('Key down event received:', JSON.stringify(ev.payload.settings));
-		let volumeNegative = (ev.payload.settings.upDown === "down");
-		incrdB = ev.payload.settings.volumeStep || 1; // Default to 1 dB if not set
-		streamDeck.logger.info('Volume negative:', String(volumeNegative));
-		streamDeck.logger.info('Current volume value:', String(volValue));
-
-		if (volumeNegative) {
-			incrdB = -Math.abs(incrdB);
-		} else {
-			incrdB = Math.abs(incrdB);
-		}
+		const key = this.keys.get(ev.action.id);
+		const step = Math.abs(ev.payload.settings.volumeStep || 1);
+		const incrdB = ev.payload.settings.upDown === 'down' ? -step : step;
 		const response = await sendWebSocketMessage(
 			camIp,
 			camPort,
 			{ "AdjustVolume": incrdB }
 		);
-		if (response.success) {
-			// Handle successful response
-			const data = response.data;
-			if (data && data.AdjustVolume) {
-				volValue = Math.round(data.AdjustVolume.value);
-				// Display volume value immediately
-				ev.action.setTitle(volValue.toString());
-				
-				// After 3 seconds, revert to showing +/- based on volumeNegative
-				setTimeout(() => {
-					const displaySymbol = volumeNegative ? "-" : "+";
-					ev.action.setTitle(displaySymbol);
-				}, 3000);
-			}
-		}
-
-
-
-
+		const level = response.data?.AdjustVolume?.value;
+		if (typeof level !== 'number' || !Number.isFinite(level)) return;
+		volValue = Math.round(level);
+		if (!key || key !== this.keys.get(ev.action.id)) return;
+		clearTimeout(key.reset);
+		key.reset = setTimeout(() => {
+			ev.action.setTitle(key.label).catch(error => streamDeck.logger.error(error));
+		}, 3000);
+		await ev.action.setTitle(`${volValue} dB`);
 	}
 
 	override async onDialRotate(ev: DialRotateEvent<Record<string, any>>) {
@@ -309,4 +302,3 @@ export class Volume extends SingletonAction {
 
 
 }
-
