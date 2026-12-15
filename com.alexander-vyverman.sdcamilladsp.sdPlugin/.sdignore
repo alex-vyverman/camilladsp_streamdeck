@@ -1,0 +1,4 @@
+.DS_Store
+logs/
+bin/package-lock.json
+imgs/actions/counter/

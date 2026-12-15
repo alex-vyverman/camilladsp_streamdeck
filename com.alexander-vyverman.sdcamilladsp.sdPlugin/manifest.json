@@ -1,6 +1,6 @@
 {
 	"Name": "sdcamilladsp",
-	"Version": "0.1.0.0",
+	"Version": "0.2.0.0",
 	"Author": "Alexander Vyverman",
 	"Actions": [
 		{
@@ -14,7 +14,7 @@
 			],
 			"States": [
 				{
-					"Image": "",
+					"Image": "imgs/actions/volume/empty-72",
 					"TitleAlignment": "middle"
 				}
 			]
@@ -42,7 +42,7 @@
 		{
 			"Name": "Status information",
 			"UUID": "com.alexander-vyverman.sdcamilladsp.status",
-			"Icon": "imgs/actions/volume-button/icons8-volume-up-white-72",
+			"Icon": "imgs/actions/status",
 			"Tooltip": "Shows the current status of the CamillaDSP server.",
 			"PropertyInspectorPath": "ui/pi-status.html",
 			"Controllers": [
@@ -50,7 +50,7 @@
 			],
 			"States": [
 				{
-					"Image": "imgs/actions/volume-button/icons8-volume-up-white-72",
+					"Image": "imgs/actions/volume/empty-72",
 					"TitleAlignment": "middle"
 				}
 			]
@@ -76,8 +76,7 @@
 		}
 	],
 	"Nodejs": {
-		"Version": "20",
-		"Debug": "enabled"
+		"Version": "20"
 	},
 	"UUID": "com.alexander-vyverman.sdcamilladsp"
 }

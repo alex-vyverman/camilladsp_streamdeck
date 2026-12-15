@@ -26,12 +26,8 @@ Control a [CamillaDSP](https://github.com/HEnquist/camilladsp) instance from an 
 
 ## Repository layout
 
-- `/home/runner/work/camilladsp_streamdeck/camilladsp_streamdeck/src/plugin.ts` registers the Stream Deck actions.
-- `/home/runner/work/camilladsp_streamdeck/camilladsp_streamdeck/src/actions/change-config.ts` sends YAML-based configuration changes to CamillaDSP.
-- `/home/runner/work/camilladsp_streamdeck/camilladsp_streamdeck/src/actions/volume.ts` handles volume control for keypad and encoder actions.
-- `/home/runner/work/camilladsp_streamdeck/camilladsp_streamdeck/src/actions/status.ts` polls CamillaDSP and updates the action title with status data.
-- `/home/runner/work/camilladsp_streamdeck/camilladsp_streamdeck/com.alexander-vyverman.sdcamilladsp.sdPlugin/` contains the Stream Deck plugin manifest, assets, and property inspector UI.
-- `/home/runner/work/camilladsp_streamdeck/camilladsp_streamdeck/com.alexander-vyverman.sdcamilladsp.streamDeckPlugin` is the packaged plugin artifact currently committed in the repository.
+- `src/plugin.ts` registers the actions in `src/actions/`.
+- `com.alexander-vyverman.sdcamilladsp.sdPlugin/` contains the manifest, assets, property inspectors and compiled plugin.
 
 ## Installation
 
@@ -39,7 +35,7 @@ Control a [CamillaDSP](https://github.com/HEnquist/camilladsp) instance from an 
 
 If you only want to use the plugin:
 
-1. Locate `/home/runner/work/camilladsp_streamdeck/camilladsp_streamdeck/com.alexander-vyverman.sdcamilladsp.streamDeckPlugin`.
+1. Download the `.streamDeckPlugin` installer from the [latest release](https://github.com/alex-vyverman/camilladsp_streamdeck/releases/latest).
 2. Double-click the file, or open it with Stream Deck software.
 3. Confirm the installation when Stream Deck prompts you.
 
@@ -115,7 +111,7 @@ The **Status information** action monitors CamillaDSP and currently displays the
 
 Behavior:
 
-- it starts polling after valid global settings are received
+- it polls while at least one status key is visible and connection settings are available
 - it refreshes roughly every 500 ms
 - it updates the key title with the current chunksize
 
@@ -131,20 +127,25 @@ Available scripts:
 
 ```bash
 npm run build
+npm run validate
+npm run package
 npm run watch
 ```
 
 ### What the scripts do
 
 - `npm run build` bundles `src/plugin.ts` into `com.alexander-vyverman.sdcamilladsp.sdPlugin/bin/plugin.js`
+- `npm run validate` checks TypeScript and runs Elgato's validator
+- `npm run package` builds, validates and replaces the installer in the repository root
 - `npm run watch` rebuilds on change and asks Stream Deck to restart the plugin
+
+GitHub Actions packages pull requests and pushes to `main`. To publish a release, update the manifest version, commit the build, then push the corresponding tag (e.g. `v0.2.0` for `0.2.0.0`). The tag workflow publishes the installer to GitHub Releases.
 
 ## Implementation notes
 
 - The plugin uses the Stream Deck SDK from `@elgato/streamdeck`.
 - CamillaDSP communication uses plain WebSocket connections in the form `ws://<ip>:<port>`.
 - The property inspector UI is implemented with `sdpi-components`.
-- The plugin logs at `TRACE` level, which is useful during development but verbose during debugging.
 
 ## Troubleshooting
 

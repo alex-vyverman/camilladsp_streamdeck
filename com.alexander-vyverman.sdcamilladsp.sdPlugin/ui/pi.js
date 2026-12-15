@@ -109,7 +109,7 @@ function test(data) {
             var response = JSON.parse(event.data);
             const camillaVersion = response.GetVersion.value;
             if (response.GetVersion.result === "Ok") {
-                document.getElementById('versionInfo').innerHTML = 'CamillaDSP Version: ' + camillaVersion + ' is running on ' + ipAddress + ':' + port;
+                document.getElementById('versionInfo').textContent = 'CamillaDSP Version: ' + camillaVersion + ' is running on ' + ipAddress + ':' + port;
                 validatedstate = true;
                 saveGlobSettings()
                 handlestate();

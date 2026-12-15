@@ -1,167 +1,78 @@
-import { action, DidReceiveGlobalSettingsEvent, JsonObject, KeyDownEvent, SingletonAction, WillAppearEvent } from "@elgato/streamdeck";
-import streamDeck from "@elgato/streamdeck";
-import WebSocket from 'ws';
+import streamDeck, { action, SingletonAction, WillAppearEvent, WillDisappearEvent } from "@elgato/streamdeck";
+import WebSocket from "ws";
 
-let configJson: JsonObject = {};
-let evAction: WillAppearEvent<JsonObject> | null = null;
-let statusCheckInterval: NodeJS.Timeout | null = null;
-
-
-// Global variables for camilla connection
-let camIp: string | null = null;
-let camPort: number | null = null;
-
-// Interfaces for global settings and websocket response
-interface GlobalSettings {
-    camillaIP?: string;
-    camillaPort?: string;
-    [key: string]: any;
-}
-
-interface WebSocketResponse {
-    success: boolean;
-    data?: any;
-    error?: string;
-}
-
-// Function to send websocket messages
-async function sendWebSocketMessage(
-    ip: string,
-    port: number,
-    message: string | object
-): Promise<WebSocketResponse> {
-    return new Promise((resolve) => {
-        try {
-            const ws = new WebSocket(`ws://${ip}:${port}`);
-
-            const timeoutId = setTimeout(() => {
-                ws.close();
-                resolve({
-                    success: false,
-                    error: 'Connection timeout after 5 seconds'
-                });
-            }, 5000);
-
-            ws.onopen = () => {
-                const messageString = typeof message === 'string'
-                    ? message
-                    : JSON.stringify(message);
-
-                ws.send(messageString);
-            };
-
-            ws.onmessage = (event) => {
-                clearTimeout(timeoutId);
-                try {
-                    const data = JSON.parse(event.data.toString());
-                    resolve({
-                        success: true,
-                        data: data
-                    });
-                } catch (e) {
-                    resolve({
-                        success: false,
-                        error: 'Failed to parse response data'
-                    });
-                }
-                ws.close();
-            };
-
-            ws.onerror = (error) => {
-                clearTimeout(timeoutId);
-                resolve({
-                    success: false,
-                    error: `WebSocket error: ${error}`
-                });
-                ws.close();
-            };
-
-        } catch (error) {
-            resolve({
-                success: false,
-                error: `Failed to create WebSocket connection: ${error}`
-            });
-        }
-    });
-}
-
-// Handle global settings updates to get IP and Port
-async function handleGlobalSettings(settings: GlobalSettings) {
-    streamDeck.logger.info('Received global settings:', JSON.stringify(settings, null, 2));
-
-    if (settings.camillaIP) {
-        camIp = settings.camillaIP;
-        streamDeck.logger.info(`Camilla IP: ${camIp}`);
-    } else {
-        streamDeck.logger.warn('Missing Camilla IP configuration');
-    }
-    
-    if (settings.camillaPort) {
-        camPort = parseInt(settings.camillaPort);
-        streamDeck.logger.info(`Camilla Port: ${camPort}`);
-    } else {
-        streamDeck.logger.warn('Missing Camilla Port configuration');
-    }
-}
-
-// Initial settings load
-streamDeck.settings.getGlobalSettings()
-    .then(handleGlobalSettings)
-    .catch((error) => {
-        streamDeck.logger.error('Failed to get global settings:', error);
-    });
-
-// Settings change handler
-streamDeck.settings.onDidReceiveGlobalSettings((ev: DidReceiveGlobalSettingsEvent<GlobalSettings>) => {
-    streamDeck.logger.info('STATUS ACTION: Received  settings update event');
-
-    handleGlobalSettings(ev.settings)
-        .then(() => {
-            // Clear any existing interval before creating a new one
-            if (statusCheckInterval) {
-                clearInterval(statusCheckInterval);
-                statusCheckInterval = null;
-            }
-            // Only start the interval if we have valid connection details
-            if (camIp && camPort) {
-                statusCheckInterval = setInterval(async () => {
-                    const response = await sendWebSocketMessage(camIp!, camPort!, JSON.stringify("GetConfigJson"));
-                    if (response.success) {
-                        configJson = JSON.parse(response.data.GetConfigJson.value);
-                        if (typeof configJson === 'object' && configJson?.devices && typeof configJson.devices === 'object' && 'chunksize' in configJson.devices) {
-                            evAction?.action.setTitle("Chunksize:\n"+ String(configJson.devices.chunksize));
-                        }
-                    }
-                }, 500);
-            }
-        })
-        .catch((error) => {
-            streamDeck.logger.error('Failed to handle global settings update:', error);
-        });
-});
-
+type Connection = { camillaIP?: string; camillaPort?: string };
 
 @action({ UUID: "com.alexander-vyverman.sdcamilladsp.status" })
 export class Status extends SingletonAction {
-    
+    private keys = new Map<string, WillAppearEvent["action"]>();
+    private url?: string;
+    private timer?: NodeJS.Timeout;
+    private socket?: WebSocket;
 
-    override onWillAppear(ev: WillAppearEvent<JsonObject>): void | Promise<void> {
-        const { settings } = ev.payload;
-        streamDeck.logger.info('local onWillAppear Status Action settings:', settings);
-        // ev.action.setTitle(statusTitle);
-        evAction = ev
-
-
+    constructor() {
+        super();
+        streamDeck.settings.onDidReceiveGlobalSettings<Connection>(ev => this.configure(ev.settings));
+        streamDeck.settings.getGlobalSettings<Connection>().then(settings => this.configure(settings))
+            .catch(error => streamDeck.logger.error(error));
     }
 
-
-    override onKeyDown(ev: KeyDownEvent<JsonObject>): Promise<void> | void {
-        const { settings } = ev.payload;
-        // streamDeck.logger.info('local keydown status settings:', settings);
-
-
-
-        return Promise.resolve();
+    private configure({ camillaIP, camillaPort }: Connection) {
+        const url = camillaIP && camillaPort ? `ws://${camillaIP}:${camillaPort}` : undefined;
+        if (this.url === url) return;
+        this.stop();
+        this.url = url;
+        this.poll();
     }
 
+    override onWillAppear(ev: WillAppearEvent) {
+        this.keys.set(ev.action.id, ev.action);
+        if (this.keys.size === 1) this.poll();
+    }
+
+    override onWillDisappear(ev: WillDisappearEvent) {
+        this.keys.delete(ev.action.id);
+        if (!this.keys.size) this.stop();
+    }
+
+    private stop() {
+        clearTimeout(this.timer);
+        this.socket?.terminate();
+        this.socket = undefined;
+    }
+
+    private poll() {
+        if (!this.keys.size || !this.url || this.socket) return;
+        let ws: WebSocket;
+        try {
+            ws = new WebSocket(this.url);
+        } catch (error) {
+            streamDeck.logger.error(error);
+            return;
+        }
+        this.socket = ws;
+        const finish = (title = "Offline") => {
+            if (ws !== this.socket) return;
+            clearTimeout(this.timer);
+            this.socket = undefined;
+            ws.terminate();
+            for (const key of this.keys.values()) {
+                key.setTitle(title).catch(error => streamDeck.logger.error(error));
+            }
+            this.timer = setTimeout(() => this.poll(), 500);
+        };
+        this.timer = setTimeout(finish, 5000);
+        ws.once("open", () => ws.send(JSON.stringify("GetConfigJson")));
+        ws.once("error", () => finish());
+        ws.once("close", () => finish());
+        ws.once("message", data => {
+            try {
+                const reply = JSON.parse(data.toString()).GetConfigJson;
+                const size = JSON.parse(reply.value)?.devices?.chunksize;
+                finish(Number.isFinite(size) ? `Chunksize:\n${size}` : "No config");
+            } catch {
+                finish("No config");
+            }
+        });
+    }
 }

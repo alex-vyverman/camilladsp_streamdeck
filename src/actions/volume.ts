@@ -11,7 +11,7 @@ let camIp: string | null = null;
 let camPort: number | null = null;
 let incrdB = 1; // dB change per tick
 let volValue: number | null = null;
-let dimOn: boolean = false;
+let dimAmount: number | null = null;
 let camSocketOpen: boolean = false;
 let globSettings: GlobalSettings = {};
 
@@ -23,6 +23,7 @@ interface GlobalSettings {
 }
 
 interface VolumeResponse {
+	SetVolume?: { result: string };
 	GetVolume?: {
 		value: number;
 	};
@@ -58,6 +59,10 @@ async function handleGlobalSettings(settings: GlobalSettings) {
 		streamDeck.logger.warn('Missing Camilla Port configuration');
 	}
     
+    if (previousIp !== camIp || previousPort !== camPort) {
+        volValue = null;
+        dimAmount = null;
+    }
     streamDeck.logger.info(`IP: ${previousIp} -> ${camIp}`);
     streamDeck.logger.info(`Port: ${previousPort} -> ${camPort}`);
 
@@ -275,19 +280,19 @@ export class Volume extends SingletonAction {
 			return;
 		}
 		
-		dimOn = !dimOn;
-		streamDeck.logger.info("dial down pressed");
-		
-		const dimVol = dimOn ? volValue - 20 : volValue + 20;
-		volValue = Math.min(Math.max(dimVol, -80), 100); // Clamp between -80 and 100
+		const dimOn = dimAmount === null;
+		const amount = dimAmount ?? Math.min(20, Math.max(0, volValue + 80));
+		const target = dimOn ? volValue - amount : Math.min(0, volValue + amount);
 		
 		const response = await sendWebSocketMessage(
 			camIp,
 			camPort,
-			{ "SetVolume": volValue }
+			{ "SetVolume": target }
 		);
 	
-		if (response.success) {
+		if (response.data?.SetVolume?.result === "Ok") {
+			dimAmount = dimOn ? amount : null;
+			volValue = target;
 			ev.action.setFeedback({ 
 				title: dimOn ? "DIM ON" : "Volume",
 				value: volValue,
@@ -304,5 +309,4 @@ export class Volume extends SingletonAction {
 
 
 }
-
 

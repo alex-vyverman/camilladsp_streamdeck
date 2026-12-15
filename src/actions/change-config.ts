@@ -173,10 +173,6 @@ export class ChangeConfig extends SingletonAction<ChangeConfigSettings> {
             };
 
             streamDeck.logger.info(`Sending SetConfigJson message to ${camIp}:${camPort}`);
-            streamDeck.logger.info(`Complete message being sent over WebSocket:`);
-            streamDeck.logger.info(JSON.stringify(message, null, 2));
-            streamDeck.logger.debug(`Raw message string length: ${JSON.stringify(message).length} characters`);
-            streamDeck.logger.debug(`Raw message string: ${JSON.stringify(message)}`);
 
             // Send the message over websocket
             const response = await sendWebSocketMessage(camIp, camPort, message);
@@ -230,11 +226,8 @@ export class ChangeConfig extends SingletonAction<ChangeConfigSettings> {
     }
 
     override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<ChangeConfigSettings>): Promise<void> {
-        // Update the count from the settings.
-        const { settings } = ev.payload;
-        const filename = path.basename(settings.yamlpath, path.extname(settings.yamlpath))
-        ev.action.setTitle(filename);
-        streamDeck.logger.info("these are the current settings for the change config action: ", settings.yamlpath)
+        const file = ev.payload.settings.yamlpath || '';
+        await ev.action.setTitle(path.basename(file, path.extname(file)));
     }
 }
 
