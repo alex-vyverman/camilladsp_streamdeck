@@ -9,7 +9,7 @@ Control [CamillaDSP](https://github.com/HEnquist/camilladsp) from your Elgato St
     <img src="docs/media/camilladsp-stream-deck.webp" width="400" alt="CamillaDSP on a Stream Deck +: adjusting volume, cycling through status readings and switching live meter channels">
   </a>
   <br>
-  <a href="docs/media/camilladsp-stream-deck.mp4?raw=true"><strong>▶ Full Stream Deck + demo (41 seconds, MP4)</strong></a>
+  <a href="docs/media/camilladsp-stream-deck.mp4?raw=true"><strong>▶ Full Stream Deck + demo (54 seconds, MP4)</strong></a>
 </p>
 
 | I want to… | Action in Stream Deck | Control |
