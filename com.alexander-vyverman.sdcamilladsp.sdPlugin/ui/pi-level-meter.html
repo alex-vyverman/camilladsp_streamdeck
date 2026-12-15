@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>CamillaDSP Level Meter</title>
+    <meta charset="utf-8" />
+    <script src="https://sdpi-components.dev/releases/v3/sdpi-components.js"></script>
+    <script src="pi.js" defer></script>
+</head>
+<body>
+    <sdpi-item>Turn to change channel pair. Press to switch between input and output. Bars show RMS; markers and numbers show peaks in dBFS.</sdpi-item>
+    <sdpi-item label="CamillaDSP IP Address">
+        <sdpi-textfield id="camillaip" placeholder="localhost" required></sdpi-textfield>
+    </sdpi-item>
+    <sdpi-item label="CamillaDSP Port">
+        <sdpi-textfield id="camillaport" placeholder="1234" required></sdpi-textfield>
+    </sdpi-item>
+    <sdpi-item><sdpi-button id="configbutton" onclick="handlebutton()">Test</sdpi-button></sdpi-item>
+    <sdpi-item id="versionInfo"></sdpi-item>
+</body>
+</html>

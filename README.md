@@ -1,6 +1,6 @@
 # CamillaDSP for Stream Deck
 
-Control [CamillaDSP](https://github.com/HEnquist/camilladsp) from your Elgato Stream Deck. Switch listening presets with a key, adjust the main volume with keys or a dial, and see the active configuration’s chunk size at a glance.
+Control [CamillaDSP](https://github.com/HEnquist/camilladsp) from your Elgato Stream Deck. Switch listening presets with a key, adjust the main volume with keys or a dial, and monitor live audio processing statistics.
 
 **[Download the latest release](https://github.com/alex-vyverman/camilladsp_streamdeck/releases/latest)** · [Connect to CamillaDSP](#connect-to-camilladsp) · [Troubleshooting](#troubleshooting)
 
@@ -8,8 +8,11 @@ Control [CamillaDSP](https://github.com/HEnquist/camilladsp) from your Elgato St
 | --- | --- | --- |
 | Switch between speaker, headphone or room correction presets | [Change configuration](#change-configuration) | Key |
 | Turn the volume up or down by a fixed amount | [Main Volume Encoder](#volume-keys) | Key |
+| Mute or unmute the main output | [Mute](#mute) | Key |
 | Adjust volume or temporarily turn it down with DIM | [Main Volume Encoder](#volume-dial-and-dim) | Dial |
-| Check the current audio chunk size | [Status information](#status-information) | Key |
+| Adjust or mute an auxiliary fader | [Aux Fader](#aux-fader) | Dial |
+| Watch live input or output levels | [Level Meter](#level-meter) | Dial |
+| Cycle through five live readings | [Status information](#status-information) | Key |
 
 ## What you need
 
@@ -31,7 +34,7 @@ Start with a **Status information** key. It lets you check the connection withou
 
 1. Drag **sdcamilladsp → Status information** onto an empty key.
 2. Select the key. In the settings panel below the layout, enter **CamillaDSP IP Address** and **CamillaDSP Port**.
-3. Click **Test** or **test & save**. A successful test shows the CamillaDSP version and saves the connection for **all three actions**.
+3. Click **Test** or **test & save**. A successful test shows the CamillaDSP version and saves the connection for **all actions**.
 4. Check the key. With a configuration loaded, it should show **Chunksize:** followed by a number.
 
 | Where CamillaDSP runs | CamillaDSP IP Address | CamillaDSP Port |
@@ -75,6 +78,16 @@ Each press changes CamillaDSP’s main volume by the selected amount. The key br
 
 For example, starting at **−30 dB**, one **UP** press with a 1 dB step changes the volume to **−29 dB**. A less negative number is louder.
 
+## Mute
+
+Drag **sdcamilladsp → Mute** onto an empty key. Press once to mute CamillaDSP’s main output and again to unmute it. The volume setting stays the same.
+
+- **White speaker · Mute** — the main output is unmuted.
+- **Red crossed-out speaker · Muted** — the main output is muted.
+- **Set up** or **Offline** — check the [connection settings](#connect-to-camilladsp). The last speaker icon may be out of date.
+
+The key checks CamillaDSP once a second while visible, so it also reflects changes made in other apps. Use **Mute** for silence or **DIM** to temporarily lower the volume.
+
 ## Volume dial and DIM
 
 On a Stream Deck with dials, switch to the dial layout and drag **Main Volume Encoder** onto a dial. The step setting for keys does not affect the dial.
@@ -92,13 +105,38 @@ Dial rotation operates between **−80 dB and 0 dB**. The display shows the volu
 
 The plugin does not continuously follow volume changes made in other apps. If you also use another controller, check the current volume in CamillaDSP before turning DIM off.
 
+## Aux Fader
+
+1. Switch to the dial layout and drag **sdcamilladsp → Aux Fader** onto a dial.
+2. Select the dial and choose **Aux 1**, **Aux 2**, **Aux 3** or **Aux 4** in the **Aux fader** dropdown. Each dial remembers its own selection. New dials default to Aux 1.
+3. Turn the dial to adjust that fader by **1 dB per tick**. Press to mute or unmute just that aux. The display shows the aux number, its level in dB and **Muted** when applicable.
+
+Unlike the main dial, auxiliary faders allow gain above 0 dB. The display also follows changes from other controllers. If the level changes but you hear no difference, check that your active CamillaDSP configuration uses the selected aux in a Volume filter on the intended channels.
+
+## Level Meter
+
+Drag **sdcamilladsp → Level Meter** onto a dial. The touch strip starts on **OUTPUT** channels 1 and 2. Each dial remembers its own view, so you can monitor different pairs side by side.
+
+- **Turn** to browse channel pairs (1–2, 3–4, etc.). The selection wraps around.
+- **Press** to switch between **INPUT** (capture) and **OUTPUT** (playback). These controls only change the view.
+- **Read the bars** for the average signal level (RMS) from −60 to 0 dBFS. The thin marker and number show the peak. A red number means the peak reached or exceeded full scale (0 dBFS). `−∞` means silence.
+
+The meter refreshes about ten times per second. It shows the signal passing through CamillaDSP, not the volume setting. Channel numbers start at 1 on the display, so channel 1 corresponds to channel 0 in a zero-based CamillaDSP configuration.
+
 ## Status information
 
-The **Status information** key reads the active configuration about twice a second while the key is visible. You can put it on more than one page. It updates automatically; pressing it does not change anything.
+**Press the key to show the next reading.** After rate adjustment, the next press returns to chunk size. Each key remembers its own selection and refreshes about twice a second while visible. Pressing the key only changes the display, not your audio settings.
+
+For example, add two status keys. Press the first twice to monitor clipping and the second three times to watch processing load.
 
 | Key display | Meaning |
 | --- | --- |
 | **Chunksize: 256** | CamillaDSP reports an audio processing block size of 256 samples. Your number may differ. |
+| **Buffer 512** | Playback buffer level in frames. |
+| **Clipped 0** | Number of clipped samples since the configuration was loaded. Switching views does not reset the count. |
+| **Load 21.5%** | Current CamillaDSP processing load, not total computer CPU usage. |
+| **Rate adj. 1.000000** | Resampling ratio adjustment. A value of 1 means 1:1 resampling. |
+| **N/A** | The server did not return a numeric value for this reading. Press again to try another view. |
 | **No config** | The plugin received a reply but could not read a chunk size. Check that CamillaDSP has a valid configuration loaded. |
 | **Offline** | The plugin could not reach CamillaDSP or the request timed out. Check the connection settings and server. |
 
@@ -108,7 +146,7 @@ Chunk size is the number of samples CamillaDSP processes in one block. It is not
 
 ### The plugin doesn’t appear in Stream Deck
 
-Check that you opened the `.streamDeckPlugin` file and accepted the installation prompt. Quit and reopen the Stream Deck app, then search for **sdcamilladsp**. Use the key layout to find configuration and status actions; only the volume action supports dials.
+Check that you opened the `.streamDeckPlugin` file and accepted the installation prompt. Quit and reopen the Stream Deck app, then search for **sdcamilladsp**. Use the key layout for configuration, mute and status actions, or the dial layout for **Main Volume Encoder**, **Aux Fader** and **Level Meter**.
 
 ### The connection test fails or the key says Offline
 

@@ -1,0 +1,6 @@
+{
+    "id": "com.alexander-vyverman.sdcamilladsp.level-meter",
+    "items": [
+        { "key": "meter", "type": "pixmap", "rect": [0, 0, 200, 100] }
+    ]
+}
